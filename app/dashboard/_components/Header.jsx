@@ -1,91 +1,122 @@
 "use client"
 import { UserButton } from '@clerk/nextjs'
-import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import React, { useState } from 'react'
-import { RxHamburgerMenu } from "react-icons/rx";
-import { IoCloseOutline } from "react-icons/io5";
+import React, { useEffect, useState } from 'react'
+import { Menu, X } from 'lucide-react'
+import { Wordmark } from '@/components/Brand'
+
+const links = [
+    { href: '/dashboard', label: 'Interviews' },
+    { href: '/dashboard/howitworks', label: 'How it works' },
+    { href: '/dashboard/features', label: 'Features' },
+    { href: '/dashboard/upgrade', label: 'Plans' },
+]
+
+const isActive = (path, href) =>
+    href === '/dashboard'
+        ? path === '/dashboard' || path.startsWith('/dashboard/interview')
+        : path.startsWith(href)
 
 const Header = () => {
-    const path = usePathname();
+    const path = usePathname()
     const [isOpen, setIsOpen] = useState(false)
-    const togleNavbar = () => {
-        setIsOpen(!isOpen)
-    }
+
+    // close the menu after navigating
+    useEffect(() => setIsOpen(false), [path])
+
+    useEffect(() => {
+        if (!isOpen) return
+        const onKey = (e) => e.key === 'Escape' && setIsOpen(false)
+        window.addEventListener('keydown', onKey)
+        return () => window.removeEventListener('keydown', onKey)
+    }, [isOpen])
 
     return (
-        <div className='flex p-4 items-center justify-between bg-secondary shadow-sm'>
-            <Image src={'/logo.svg'} width={120} height={50} alt='logo' />
+        <header className='sticky top-0 z-40 border-b border-border bg-desk/90 backdrop-blur'>
+            <div className='flex h-16 items-center justify-between gap-6 px-5 md:px-10 xl:px-16'>
+                <Wordmark />
 
-            <ul className='hidden md:flex gap-6'>
-                <li>
-                    <Link href="/dashboard" className={`cursor-pointer transition-all hover:text-blue-500 hover:font-bold ${path === '/dashboard' ? 'text-blue-500 font-bold' : ''}`}>
-                        Dashboard
-                    </Link>
-                </li>
-                <li>
-                    <Link href="/dashboard/features" className={`cursor-pointer transition-all hover:text-blue-500 hover:font-bold ${path === '/dashboard/features' ? 'text-blue-500 font-bold' : ''}`}>
-                        Features
-                    </Link>
-                </li>
-                <li>
-                    <Link href="/dashboard/upgrade" className={`cursor-pointer transition-all hover:text-blue-500 hover:font-bold ${path === '/dashboard/upgrade' ? 'text-blue-500 font-bold' : ''}`}>
-                        Upgrade
-                    </Link>
-                </li>
-                <li>
-                    <Link href="/dashboard/howitworks" className={`cursor-pointer transition-all hover:text-blue-500 hover:font-bold ${path === '/dashboard/howitworks' ? 'text-blue-500 font-bold' : ''}`}>
-                        How it Works?
-                    </Link>
-                </li>
-            </ul>
-            <button
-                onClick={togleNavbar}
-            >
-                <RxHamburgerMenu className='md:hidden absolute right-15 sm:w-2/3 h-10 w-10 top-5' />
-
-            </button>
-
-            <div className={`bg-white fixed top-0 left-0 w-3/4 sm:w-1/2 md:w-1/3 h-full shadow-lg transform transition-transform duration-300 z-50 ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
-                
-                <div className='absolute top-10 right-4'>
-                    <button onClick={togleNavbar}>
-                        <IoCloseOutline className='h-10 w-10 text-gray-600' />
-                    </button>
-                </div>
-
-              
-                <div className='mt-20 px-6 text-center'>
-                    <ul className='flex flex-col gap-6 items-center'>
-                        <li className='w-full'>
-                            <Link href="/dashboard" className={`block w-full cursor-pointer transition-all hover:text-blue-500 hover:font-bold ${path === '/dashboard' ? 'text-blue-500 font-bold' : ''}`}>
-                                Dashboard
-                            </Link>
-                        </li>
-                        <li className='w-full'>
-                            <Link href="/dashboard/features" className={`block w-full cursor-pointer transition-all hover:text-blue-500 hover:font-bold ${path === '/dashboard/features' ? 'text-blue-500 font-bold' : ''}`}>
-                                Features
-                            </Link>
-                        </li>
-                        <li className='w-full'>
-                            <Link href="/dashboard/upgrade" className={`block w-full cursor-pointer transition-all hover:text-blue-500 hover:font-bold ${path === '/dashboard/upgrade' ? 'text-blue-500 font-bold' : ''}`}>
-                                Upgrade
-                            </Link>
-                        </li>
-                        <li className='w-full'>
-                            <Link href="/dashboard/howitworks" className={`block w-full cursor-pointer transition-all hover:text-blue-500 hover:font-bold ${path === '/dashboard/howitworks' ? 'text-blue-500 font-bold' : ''}`}>
-                                How it Works?
-                            </Link>
-                        </li>
+                <nav aria-label='Main' className='hidden md:block'>
+                    <ul className='flex items-center gap-7 text-[0.95rem]'>
+                        {links.map(({ href, label }) => {
+                            const active = isActive(path, href)
+                            return (
+                                <li key={href}>
+                                    <Link
+                                        href={href}
+                                        aria-current={active ? 'page' : undefined}
+                                        className={`relative rounded-sm py-1 transition-colors hover:text-ink ${active
+                                            ? 'font-semibold text-ink after:absolute after:inset-x-0 after:-bottom-[1.3rem] after:h-[2px] after:bg-rule-red'
+                                            : 'text-graphite'
+                                            }`}
+                                    >
+                                        {label}
+                                    </Link>
+                                </li>
+                            )
+                        })}
                     </ul>
+                </nav>
+
+                <div className='flex items-center gap-3'>
+                    <UserButton />
+                    <button
+                        type='button'
+                        className='grid size-10 place-items-center rounded-md hover:bg-secondary md:hidden'
+                        aria-label='Open menu'
+                        aria-expanded={isOpen}
+                        aria-controls='mobile-menu'
+                        onClick={() => setIsOpen(true)}
+                    >
+                        <Menu className='size-5' />
+                    </button>
                 </div>
             </div>
 
-
-            <UserButton />
-        </div>
+            {/* Mobile drawer */}
+            <div
+                className={`fixed inset-0 z-50 bg-ink/40 transition-opacity md:hidden ${isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+                onClick={() => setIsOpen(false)}
+                aria-hidden='true'
+            />
+            <div
+                id='mobile-menu'
+                role='dialog'
+                aria-modal='true'
+                aria-label='Menu'
+                inert={!isOpen}
+                className={`fixed inset-y-0 right-0 z-50 flex w-[min(20rem,85vw)] flex-col bg-paper shadow-xl transition-transform duration-300 md:hidden ${isOpen ? 'translate-x-0' : 'translate-x-full'}`}
+            >
+                <div className='flex h-16 items-center justify-end border-b border-rule-red px-4'>
+                    <button
+                        type='button'
+                        className='grid size-10 place-items-center rounded-md hover:bg-secondary'
+                        aria-label='Close menu'
+                        onClick={() => setIsOpen(false)}
+                    >
+                        <X className='size-5' />
+                    </button>
+                </div>
+                <ul className='px-6'>
+                    {links.map(({ href, label }) => {
+                        const active = isActive(path, href)
+                        return (
+                            <li key={href} className='border-b border-rule-blue'>
+                                <Link
+                                    href={href}
+                                    aria-current={active ? 'page' : undefined}
+                                    className={`block py-4 font-display text-xl ${active ? 'font-semibold text-ink' : 'text-graphite'}`}
+                                >
+                                    {label}
+                                </Link>
+                            </li>
+                        )
+                    })}
+                </ul>
+            </div>
+        </header>
     )
 }
 
-export default Header;
+export default Header

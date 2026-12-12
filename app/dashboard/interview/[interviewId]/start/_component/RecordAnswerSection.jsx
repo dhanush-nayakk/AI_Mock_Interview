@@ -1,11 +1,9 @@
-
 "use client"
 import { Button } from '@/components/ui/button'
-import Image from 'next/image'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Webcam from 'react-webcam'
 import useSpeechToText from 'react-hook-speech-to-text';
-import { Mic } from 'lucide-react'
+import { LoaderCircle, Mic, Square, VideoOff } from 'lucide-react'
 import { toast } from 'sonner'
 import { chatSession } from '@/utils/GeminiAIModel'
 import { db } from '@/utils/db'
@@ -13,130 +11,138 @@ import { UserAnswer } from '@/utils/schema'
 import { useUser } from '@clerk/nextjs'
 import moment from 'moment'
 
+const MIN_ANSWER_LENGTH = 10
 
-const RecordAnswerSection = ({mockInterviewQuestion,activeQuestionIndex,interviewData}) => {
-
-    const[userAnswer,setUserAnswer]=useState('')
-    const{user}=useUser()
-    const[loading,setLoading]=useState(false)
+const RecordAnswerSection = ({ mockInterviewQuestion, activeQuestionIndex, interviewData, onSaved }) => {
+    const { user } = useUser()
+    const [saving, setSaving] = useState(false)
+    const [camOff, setCamOff] = useState(false)
     const {
-    error,
-    interimResult,
-    isRecording,
-    results,
-    startSpeechToText,
-    stopSpeechToText,
-    setResults
-  } = useSpeechToText({
-    continuous: true,
-    useLegacyResults: false
-  });
+        error,
+        interimResult,
+        isRecording,
+        results,
+        startSpeechToText,
+        stopSpeechToText,
+        setResults
+    } = useSpeechToText({
+        continuous: true,
+        useLegacyResults: false
+    });
 
-  useEffect(()=>{
-    results.map((result)=>{
-        setUserAnswer(prevAns=>prevAns+result?.transcript)
-    })
+    // results holds every final phrase so far; join them rather than appending repeatedly
+    const transcript = [results.map((r) => r?.transcript).join(' '), interimResult]
+        .filter(Boolean).join(' ').trim()
+    const transcriptRef = useRef('')
+    transcriptRef.current = transcript
 
-  },[results])
-
-  useEffect(()=>{
-    if(!isRecording&&userAnswer.length>10){
-        UpdatedUserAnswer();
-        //  if(userAnswer?.length<10){
-        //     setLoading(false)
-        //     toast('Error while saving your answer,Please record again')
-        //     return ;
-        // }
-
-    }
-  },[userAnswer])
-
-  const StartStopRecording=async()=>{
-    if(isRecording){
-       
-        stopSpeechToText()
-       
-       
-
-       
-    }else{
-        startSpeechToText()
-    }
-  }
-
-  const UpdatedUserAnswer=async()=>{
-    console.log(UserAnswer);
-    
-    setLoading(true)
-    const feedbackPrompt = `Question: ${mockInterviewQuestion[activeQuestionIndex]?.question}, User Answer: ${userAnswer}, Depends on question and user answer for given interview question, please give us rating for answer and feedback for area of improvement if any in just 3 to 5 lines to improve it in JSON format with "rating" field and "feedback" field.`;
-        const result=await chatSession.sendMessage(feedbackPrompt)
-       const mockJsonResp=(result.response.text()).replace('```json','').replace('```','')
-       console.log(mockJsonResp);
-
-       const JsonFeedbackResp=JSON.parse(mockJsonResp)
-
-        const resp=await db.insert(UserAnswer)
-        .values({
-            mockIdRef:interviewData?.mockId,
-            question:mockInterviewQuestion[activeQuestionIndex]?.question,
-            correctAns:mockInterviewQuestion[activeQuestionIndex]?.answer,
-            userAns:userAnswer,
-            feedback:JsonFeedbackResp?.feedback,
-            rating:JsonFeedbackResp?.rating,
-            userEmail:user?.primaryEmailAddress?.emailAddress,
-            createdAt:moment().format('DD-MM-YYYY')
-
-        })
-
-        if (resp) {
-            toast('User Answer recorded sucessfully')
-            setUserAnswer('');
-            setResults([])
-            
-        }
+    // fresh transcript for every question
+    useEffect(() => {
+        if (isRecording) stopSpeechToText()
         setResults([])
-        setLoading(false)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeQuestionIndex])
 
-  }
+    const saveAnswer = async (answer) => {
+        if (answer.length < MIN_ANSWER_LENGTH) {
+            toast("We didn't catch enough of that. Record your answer again.")
+            setResults([])
+            return
+        }
+        const current = mockInterviewQuestion[activeQuestionIndex]
+        setSaving(true)
+        try {
+            const feedbackPrompt = `Question: ${current?.question}, User Answer: ${answer}. Based on the question and the user's answer, give a rating out of 10 and feedback on areas of improvement, if any, in 3 to 5 lines. Respond in JSON format with a "rating" field and a "feedback" field.`;
+            const result = await chatSession.sendMessage(feedbackPrompt)
+            const JsonFeedbackResp = JSON.parse(result.response.text().replace(/```json|```/g, '').trim())
 
+            await db.insert(UserAnswer).values({
+                mockIdRef: interviewData?.mockId,
+                question: current?.question,
+                correctAns: current?.answer,
+                userAns: answer,
+                feedback: JsonFeedbackResp?.feedback,
+                rating: String(JsonFeedbackResp?.rating ?? ''),
+                userEmail: user?.primaryEmailAddress?.emailAddress,
+                createdAt: moment().format('DD-MM-YYYY')
+            })
 
+            toast('Answer saved')
+            onSaved?.(activeQuestionIndex)
+            setResults([])
+        } catch (err) {
+            console.error(err)
+            toast("Couldn't save that answer. Record it again.")
+        } finally {
+            setSaving(false)
+        }
+    }
+
+    const toggleRecording = () => {
+        if (isRecording) {
+            stopSpeechToText()
+            // give the recogniser a moment to deliver its last phrase
+            setTimeout(() => saveAnswer(transcriptRef.current), 600)
+        } else {
+            setResults([])
+            startSpeechToText()
+        }
+    }
+
+    const unsupported = Boolean(error)
 
     return (
-        <div className='flex items-center justify-center flex-col'>
-            <div className='flex flex-col bg-black mt-20 justify-center items-center  rounded-lg p-5'>
-                <Image src={'/Webcam.png'} width={200} height={200}
-                    className='absolute'
-                />
-                <Webcam
-                    mirrored={true}
-                    style={{
-                        height: 300,
-                        width: '100%',
-                        zIndex: 10,
-                    }}
-                />
-
+        <section aria-label='Your answer' className='space-y-5'>
+            <div className='relative aspect-[4/3] overflow-hidden rounded-[3px] bg-ink'>
+                {camOff ? (
+                    <div className='flex size-full flex-col items-center justify-center gap-2 text-sm text-white/70'>
+                        <VideoOff className='size-8' aria-hidden='true' />
+                        Camera off
+                    </div>
+                ) : (
+                    <Webcam
+                        audio={false}
+                        mirrored
+                        onUserMediaError={() => setCamOff(true)}
+                        className='size-full object-cover'
+                    />
+                )}
+                {isRecording && (
+                    <div className='absolute top-3 left-3 flex items-center gap-2 rounded-full bg-ink/80 px-3 py-1 text-xs font-semibold text-white'>
+                        <span className='tally-light size-2.5 rounded-full bg-rule-red' aria-hidden='true' />
+                        Recording
+                    </div>
+                )}
             </div>
-            <Button
-            disabled={loading}
-            variant="outline" className='my-10'
-            onClick={StartStopRecording}
-            >
-                {isRecording?
-                <h2 className='text-red-600 flex gap-2'>
-                    <Mic/>Stop Recording
-                </h2>
 
-                :
-                "Record Answer"
-                }
+            {unsupported ? (
+                <p className='border-l-2 border-rule-red pl-4 text-sm leading-relaxed'>
+                    Speech recognition isn&apos;t available in this browser. Open this page in Chrome or Edge to record answers.
+                </p>
+            ) : (
+                <Button
+                    size='lg'
+                    disabled={saving || !interviewData}
+                    onClick={toggleRecording}
+                    className={`w-full ${isRecording ? 'bg-rule-red hover:bg-rule-red/90' : ''}`}
+                >
+                    {saving ? (
+                        <><LoaderCircle className='animate-spin' aria-hidden='true' />Saving and marking your answer…</>
+                    ) : isRecording ? (
+                        <><Square className='fill-current' aria-hidden='true' />Stop and save answer</>
+                    ) : (
+                        <><Mic aria-hidden='true' />Record answer</>
+                    )}
                 </Button>
+            )}
 
-                {/* <Button onClick={()=>console.log(userAnswer)
-                }>Show User Answer</Button> */}
-             
-        </div>
-
+            <div aria-live='polite'>
+                <p className='mb-1.5 text-sm font-semibold'>What we heard</p>
+                <p className={`min-h-24 rounded-[3px] border border-border bg-paper p-4 text-[0.95rem] leading-relaxed ${transcript ? '' : 'text-graphite'}`}>
+                    {transcript || (isRecording ? 'Listening…' : 'Your words appear here as you speak.')}
+                </p>
+            </div>
+        </section>
     )
 }
 

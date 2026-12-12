@@ -1,55 +1,57 @@
-'use client';
 import React from 'react';
-import { FaUserCheck, FaClipboardList, FaMicrophoneAlt, FaRobot, FaChartLine } from 'react-icons/fa';
-
+import Link from 'next/link';
+import { Button } from '@/components/ui/button';
+import { PageHeading } from '@/components/Brand';
 
 const steps = [
   {
-    icon: <FaUserCheck className="text-blue-600 text-3xl" />,
-    title: '1. Sign Up or Log In',
-    description: 'Create an account or log in securely using Clerk to access the interview dashboard.',
+    title: 'Describe the role',
+    description: 'Enter the job title, the tech stack or job description, and your years of experience. Questions and model answers are written for exactly that.',
   },
   {
-    icon: <FaClipboardList className="text-blue-600 text-3xl" />,
-    title: '2. Create a Mock Interview',
-    description: 'Choose your job role, experience level, and interview type (technical/HR).',
+    title: 'Check your camera',
+    description: 'Seeing yourself helps you practise eye contact and pace. The camera is optional, and video is never saved.',
   },
   {
-    icon: <FaMicrophoneAlt className="text-blue-600 text-3xl" />,
-    title: '3. Answer with Voice',
-    description: 'Respond to questions using voice input for a real interview feel. Webcam is optional.',
+    title: 'Answer out loud',
+    description: 'Press record and speak as you would in the room. Your words are transcribed as you go, and you can read each question aloud first.',
   },
   {
-    icon: <FaRobot className="text-blue-600 text-3xl" />,
-    title: '4. AI Evaluation',
-    description: 'Our AI analyzes your answers and provides instant feedback on content, clarity, and confidence.',
-  },
-  {
-    icon: <FaChartLine className="text-blue-600 text-3xl" />,
-    title: '5. View Report & Improve',
-    description: 'Access your performance report and retry interviews to improve over time.',
+    title: 'Read your feedback',
+    description: 'Each answer gets a rating out of 10 and a few lines on what to improve, next to a model answer. Practise again whenever you like.',
   },
 ];
 
 const HowItWorksSection = () => {
   return (
-    <div className="p-6">
-      <h2 className="text-3xl font-bold text-center text-blue-700 mb-10">🛠️ How It Works</h2>
-      <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+    <>
+      <PageHeading title='How it works'>
+        <p>Four steps from a job ad to feedback on your answers. A full interview takes about fifteen minutes.</p>
+      </PageHeading>
+
+      <ol className='grid gap-x-10 xl:grid-cols-4'>
         {steps.map((step, index) => (
-          <div
-            key={index}
-            className="p-6 border rounded-xl shadow hover:shadow-md transition-all bg-white"
-          >
-            <div className="mb-4">{step.icon}</div>
-            <h3 className="text-lg font-semibold text-gray-800 mb-2">{step.title}</h3>
-            <p className="text-sm text-gray-600">{step.description}</p>
-          </div>
+          <li key={step.title} className='grid grid-cols-[3.5rem_1fr] gap-x-4 border-t border-border py-7 md:grid-cols-[5rem_1fr] xl:grid-cols-1 xl:gap-y-4 xl:border-t-2 xl:border-ink'>
+            <span className='font-display text-5xl leading-none font-semibold text-rule-red tabular-nums md:text-6xl' aria-hidden='true'>
+              {index + 1}
+            </span>
+            <div>
+              <h2 className='font-display text-2xl font-semibold'>
+                <span className='sr-only'>Step {index + 1}: </span>{step.title}
+              </h2>
+              <p className='mt-2 max-w-[60ch] leading-relaxed text-graphite'>{step.description}</p>
+            </div>
+          </li>
         ))}
+      </ol>
+
+      <div className='mt-4 border-t border-border pt-8'>
+        <Button asChild size='lg'>
+          <Link href='/dashboard'>Create an interview</Link>
+        </Button>
       </div>
-    </div>
+    </>
   );
-  
 };
 
 export default HowItWorksSection;

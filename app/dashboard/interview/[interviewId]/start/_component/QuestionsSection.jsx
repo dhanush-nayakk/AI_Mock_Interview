@@ -1,43 +1,80 @@
-import { Lightbulb, Volume2 } from 'lucide-react';
-import React from 'react'
+"use client"
+import { Square, Volume2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react'
 
-const QuestionsSection = ({mockInterviewQuestion,activeQuestionIndex}) => {
-    // console.log(mockInterviewQuestion);
+const QuestionsSection = ({ mockInterviewQuestion, activeQuestionIndex }) => {
+    const [speaking, setSpeaking] = useState(false)
+    const question = mockInterviewQuestion?.[activeQuestionIndex]?.question
+    const remaining = mockInterviewQuestion ? mockInterviewQuestion.length - activeQuestionIndex - 1 : 0
+    const [canSpeak, setCanSpeak] = useState(false)
+    // checked after mount so server and client render the same markup
+    useEffect(() => setCanSpeak('speechSynthesis' in window), [])
 
-    const textToSpeach=(text)=>{
-        if('speechSynthesis' in window){
-            const speech=new SpeechSynthesisUtterance(text);
-            window.speechSynthesis.speak(speech)
-        }else{
-            alert("Sorry , Your browser does not support text to speech")
+    // stop reading when the question changes or the page closes
+    useEffect(() => {
+        if (canSpeak) window.speechSynthesis.cancel()
+        setSpeaking(false)
+        return () => canSpeak && window.speechSynthesis.cancel()
+    }, [activeQuestionIndex, canSpeak])
+
+    const toggleSpeech = () => {
+        if (speaking) {
+            window.speechSynthesis.cancel()
+            setSpeaking(false)
+            return
         }
+        const speech = new SpeechSynthesisUtterance(question)
+        speech.onend = () => setSpeaking(false)
+        speech.onerror = () => setSpeaking(false)
+        window.speechSynthesis.speak(speech)
+        setSpeaking(true)
     }
-    
-  return mockInterviewQuestion&& (
-    <div className='p-5 border rounded-lg my-10'>
-        <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5'>
-            {mockInterviewQuestion&&mockInterviewQuestion.map((question,index)=>(
-                    <h2 key={index} className={`p-2 border rounded-full text-xs md:text-sm text-center cursor-pointer
-                        ${activeQuestionIndex===index&& 'bg-blue-500 text-white'}
-                        `}>Question #{index+1}</h2>
-            ))
-            }
 
-        </div>
-            <h2 className='my-5 text-md md:text-lg'>{mockInterviewQuestion[activeQuestionIndex]?.question}</h2>
-            <Volume2 className='cursor-pointer' onClick={()=>textToSpeach(mockInterviewQuestion[activeQuestionIndex]?.question)}/>
+    if (!mockInterviewQuestion) {
+        return <div className='index-card index-card-lg min-h-[22rem] animate-pulse' aria-hidden='true' />
+    }
 
-            <div className='border rounded-lg p-5 bg-blue-100 mt-20'>
-                <h2 className='flex gap-2 items-center text-blue-500'>
-                    <Lightbulb/>
-                    <strong>Note:</strong>
-                </h2>
-                <h2 className='text-sm text-blue-500 my-2'>{process.env.NEXT_PUBLIC_QUESTION_NOTE}</h2>
+    return (
+        <section aria-label='Current question'>
+            <div className='card-stack pr-3 pb-3'>
+                {/* cards still to come, peeking out from underneath */}
+                {remaining >= 2 && (
+                    <div className='card-stack-sheet' style={{ transform: 'translate(12px, 12px) rotate(1.4deg)' }} aria-hidden='true' />
+                )}
+                {remaining >= 1 && (
+                    <div className='card-stack-sheet' style={{ transform: 'translate(6px, 6px) rotate(-0.8deg)' }} aria-hidden='true' />
+                )}
+
+                <article key={activeQuestionIndex} className='index-card index-card-lg card-enter min-h-[22rem]'>
+                    <div className='index-card-head justify-end'>
+                        {canSpeak && (
+                            <button
+                                type='button'
+                                onClick={toggleSpeech}
+                                aria-pressed={speaking}
+                                className='inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm text-graphite hover:bg-secondary hover:text-ink'
+                            >
+                                {speaking
+                                    ? <><Square className='size-3.5 fill-current' aria-hidden='true' />Stop reading</>
+                                    : <><Volume2 className='size-4' aria-hidden='true' />Read aloud</>}
+                            </button>
+                        )}
+                    </div>
+                    <div className='index-card-body'>
+                        <p className='font-display text-[1.55rem] font-medium md:text-[1.8rem] 2xl:text-[2.1rem]'>
+                            {question}
+                        </p>
+                    </div>
+                </article>
             </div>
 
-      
-    </div>
-  )
+            {process.env.NEXT_PUBLIC_QUESTION_NOTE && (
+                <p className='mt-8 max-w-[60ch] text-sm leading-relaxed text-graphite'>
+                    {process.env.NEXT_PUBLIC_QUESTION_NOTE}
+                </p>
+            )}
+        </section>
+    )
 }
 
 export default QuestionsSection

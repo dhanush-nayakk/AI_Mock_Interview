@@ -1,53 +1,45 @@
-'use client';
 import React from 'react';
-import { FaRobot, FaRedo, FaMicrophone, FaChartBar, FaUserShield, FaQuestion } from 'react-icons/fa';
+import { PageHeading } from '@/components/Brand';
 
 const features = [
   {
-    icon: <FaRobot className="text-blue-600 text-3xl" />,
-    title: 'AI-Generated Questions',
-    description: 'Get dynamic and role-specific questions powered by AI models like Gemini or OpenAI.',
+    title: 'Questions for your role',
+    description: 'Every interview is written from the job title, stack and experience you enter, so a junior frontend role and a senior data engineer get different questions.',
   },
   {
-    icon: <FaRedo className="text-blue-600 text-3xl" />,
-    title: 'Unlimited Retakes',
-    description: 'Practice as many mock interviews as you want with full flexibility.',
+    title: 'Answer by speaking',
+    description: 'Your answers are transcribed as you talk, the way a real interview works. Questions can be read aloud to you.',
   },
   {
-    icon: <FaMicrophone className="text-blue-600 text-3xl" />,
-    title: 'Voice Input & Webcam',
-    description: 'Simulate real interviews with voice-based answers and optional webcam support.',
+    title: 'Feedback on every answer',
+    description: 'A rating out of 10, a few lines on what to improve, and a model answer to compare against.',
   },
   {
-    icon: <FaChartBar className="text-blue-600 text-3xl" />,
-    title: 'AI Feedback & Scoring',
-    description: 'Receive detailed feedback on your responses: grammar, clarity, and correctness.',
+    title: 'Practise as often as you like',
+    description: 'Retake any interview. Your latest attempt at each question is the one that counts towards the score.',
   },
- 
   {
-    icon: <FaUserShield className="text-blue-600 text-3xl" />,
-    title: 'Secure Authentication',
-    description: 'Login securely with Clerk and keep your interview history protected.',
+    title: 'Private to you',
+    description: 'You sign in to use it, and only you can see your interviews and answers. Video from your camera is never saved.',
   },
 ];
 
 const FeatureCards = () => {
   return (
-    <div className="p-6">
-      <h2 className="text-3xl font-bold text-center text-blue-700 mb-8">🚀 Features</h2>
-      <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-        {features.map((feature, index) => (
-          <div
-            key={index}
-            className="p-5 border rounded-xl shadow-sm hover:shadow-lg transition-all bg-white"
-          >
-            <div className="mb-3">{feature.icon}</div>
-            <h3 className="text-xl font-semibold text-gray-800 mb-2">{feature.title}</h3>
-            <p className="text-sm text-gray-600">{feature.description}</p>
+    <>
+      <PageHeading title="What's included">
+        <p>Everything you need to rehearse an interview on your own, before doing it for real.</p>
+      </PageHeading>
+
+      <dl className='grid gap-x-12 md:grid-cols-2 xl:grid-cols-3'>
+        {features.map((feature) => (
+          <div key={feature.title} className='border-t border-border py-6'>
+            <dt className='font-display text-xl font-semibold'>{feature.title}</dt>
+            <dd className='mt-1.5 max-w-[52ch] leading-relaxed text-graphite'>{feature.description}</dd>
           </div>
         ))}
-      </div>
-    </div>
+      </dl>
+    </>
   );
 };
 

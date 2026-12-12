@@ -3,80 +3,91 @@ import { Button } from '@/components/ui/button';
 import { db } from '@/utils/db';
 import { MockInterview } from '@/utils/schema';
 import { eq } from 'drizzle-orm';
-import { Ghost, Lightbulb, WebcamIcon } from 'lucide-react';
+import { Lightbulb, Video } from 'lucide-react';
 import Link from 'next/link';
-import React, { useEffect, useState } from 'react'
+import React, { use, useEffect, useState } from 'react'
 import Webcam from "react-webcam";
+import { BackLink, PageHeading } from '@/components/Brand';
 
 const Interview = ({ params }) => {
-
+    const { interviewId } = use(params)
     const [interviewData, setInterviewData] = useState();
     const [webCamEnabled, setWebCamEnabled] = useState(false)
+    const [camError, setCamError] = useState(false)
 
     useEffect(() => {
-        console.log(params.interviewId);
-        GetInterviewDetails()
+        db.select().from(MockInterview)
+            .where(eq(MockInterview.mockId, interviewId))
+            .then((result) => setInterviewData(result[0]))
+    }, [interviewId])
 
-    })
-    // Used to get Interview Details bt mockId/Interview Id
-    const GetInterviewDetails = async () => {
-        const result = await db.select().from(MockInterview)
-            .where(eq(MockInterview.mockId, params.interviewId))
-
-        //console.log(result)
-        setInterviewData(result[0]);
-    }
     return (
-        <div className='my-10' >
-            <h2 className='font-bold text-2xl'>Let's Get Started</h2>
-            <div className='grid grid-cols-1 md:grid-cols-2 gap-10'>
+        <>
+            <PageHeading
+                title='Before you start'
+                back={<BackLink href='/dashboard'>All interviews</BackLink>}
+            >
+                <p>Read the brief and check your camera. Your answers are saved as text, and video is never recorded. The browser asks for your microphone when you record your first answer.</p>
+            </PageHeading>
 
-                {interviewData && (
-                    <div className='flex flex-col my-5 gap-5'>
-                        <div className='flex flex-col p-5 rounded-lg border gap-5'>
-                            <h2 className='text-lg'><strong>Job Role/Job Position:</strong> {interviewData.jobPosition}</h2>
-                            <h2 className='text-lg'><strong>Job Description/Tech Stack:</strong> {interviewData.jobDesc}</h2>
-                            <h2 className='text-lg'><strong>Years of Experience:</strong> {interviewData.jobExperience}</h2>
+            <div className='grid items-start gap-10 md:grid-cols-2 lg:gap-14'>
+                <div className='space-y-8'>
+                    <article className='index-card' aria-label='Interview brief'>
+                        <div className='index-card-head'>
+                            {interviewData
+                                ? <h2 className='truncate font-display text-2xl font-semibold'>{interviewData.jobPosition}</h2>
+                                : <div className='h-6 w-48 animate-pulse rounded-sm bg-secondary' />}
                         </div>
-                        <div className='p-5 border rounded-lg border-yellow-300 bg-yellow-100'>
-                            <h2 className='flex gap-2 items-center text-yellow-500'><Lightbulb /><strong>Information</strong></h2>
-                            <h2 className='mt-3 text-yellow-500'>{process.env.NEXT_PUBLIC_INFORMATION}</h2>
-                        </div>
-                    </div>
-                )}
+                        <dl className='index-card-body grid grid-cols-[7.5rem_1fr]'>
+                            <dt className='text-graphite'>Stack</dt>
+                            <dd className='min-w-0'>{interviewData?.jobDesc ?? ' '}</dd>
+                            <dt className='text-graphite'>Experience</dt>
+                            <dd>{interviewData ? `${interviewData.jobExperience} years` : ' '}</dd>
+                        </dl>
+                    </article>
 
+                    {process.env.NEXT_PUBLIC_INFORMATION && (
+                        <aside className='flex gap-3 border-l-2 border-ink pl-4 text-[0.95rem] leading-relaxed'>
+                            <Lightbulb className='mt-0.5 size-5 shrink-0' aria-hidden='true' />
+                            <p>{process.env.NEXT_PUBLIC_INFORMATION}</p>
+                        </aside>
+                    )}
+                </div>
 
                 <div>
-                    {webCamEnabled ? <Webcam
-                        onUserMedia={() => setWebCamEnabled(true)}
-                        onUserMediaError={() => setWebCamEnabled(false)}
-                        mirrored={true}
-                        style={{
-                            height: 300,
-                            width: 250,
-                        }}
-                    /> :
-                        <>
-                            <WebcamIcon className='h-72 w-full my-7 p-20 bg-secondary rounded-lg border' />
-                            <Button variant="ghost" onClick={() => setWebCamEnabled(true)} className='w-full'>
-                                Enable Webcam and Microphone
-                            </Button>
-
-                        </>
-                    }
+                    <div className='relative aspect-[4/3] overflow-hidden rounded-[3px] bg-ink'>
+                        {webCamEnabled ? (
+                            <Webcam
+                                audio={false}
+                                mirrored
+                                onUserMediaError={() => { setWebCamEnabled(false); setCamError(true) }}
+                                className='size-full object-cover'
+                            />
+                        ) : (
+                            <div className='flex size-full flex-col items-center justify-center gap-3 px-6 text-center text-white/70'>
+                                <Video className='size-10' aria-hidden='true' />
+                                <p className='max-w-[32ch] text-sm'>
+                                    {camError
+                                        ? 'Camera blocked. Allow camera access in your browser’s address bar, then try again.'
+                                        : 'Camera is off'}
+                                </p>
+                            </div>
+                        )}
+                    </div>
+                    {!webCamEnabled && (
+                        <Button variant='outline' className='mt-4 w-full bg-paper' onClick={() => { setCamError(false); setWebCamEnabled(true) }}>
+                            Turn on camera
+                        </Button>
+                    )}
                 </div>
             </div>
-            <div className='flex justify-end items-center'>
-                <Link href={'/dashboard/interview/'+params.interviewId+'/start'}>
-                
-                <Button>Start Interview</Button>
-                </Link>
+
+            <div className='mt-12 flex justify-end border-t border-border pt-6'>
+                <Button asChild size='lg'>
+                    <Link href={'/dashboard/interview/' + interviewId + '/start'}>Start interview</Link>
+                </Button>
             </div>
-
-
-
-
-        </div>
+        </>
     )
 }
 

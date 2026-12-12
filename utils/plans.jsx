@@ -5,10 +5,10 @@ const plans = [
     name: "Free",
     cost: 0,
     offering: [
-      { value: "🧪 Create up to 3 Mock Interviews" },
-      { value: "🔁 Unlimited Interview Retakes" },
-      { value: "📚 Access Practice Questions" },
-      { value: "📝 Basic Feedback Report" },
+      { value: "Up to 3 mock interviews" },
+      { value: "Unlimited retakes" },
+      { value: "Practice questions" },
+      { value: "Basic feedback report" },
     ]
   },
   {
@@ -16,11 +16,11 @@ const plans = [
     name: "Premium",
     cost: 499,
     offering: [
-      { value: "🚀 Unlimited Mock Interviews" },
-      { value: "💬 Real-Time Feedback on Retakes" },
-      { value: "🏢 Company-Specific Practice Sets" },
-      { value: "📊 AI-Powered Detailed Feedback" },
-      { value: "⚡ Priority Support & Early Access" },
+      { value: "Unlimited mock interviews" },
+      { value: "Real-time feedback on retakes" },
+      { value: "Company-specific practice sets" },
+      { value: "Detailed AI feedback" },
+      { value: "Priority support and early access" },
     ]
   }
 ];

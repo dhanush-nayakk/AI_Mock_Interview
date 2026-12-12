@@ -1,35 +1,29 @@
 import { Button } from '@/components/ui/button'
-import { useRouter } from 'next/navigation'
-
-
+import Link from 'next/link'
 import React from 'react'
 
+const years = (n) => `${n} ${Number(n) === 1 ? 'year' : 'years'}`
+
 const InterviewItemCard = ({ interview }) => {
-    const router=useRouter();
-
-    const onStart=()=>{
-        router.push('/dashboard/interview/'+interview?.mockId)
-    }
-
-    const onFeedback=()=>{
-         router.push('/dashboard/interview/'+interview?.mockId+"/feedback")
-
-    }
-
+    const base = '/dashboard/interview/' + interview?.mockId
 
     return (
-        <div className='border shadow-sm rounded-lg p-3'>
-            <h2 className='font-bold text-blue-500'>{interview?.jobPosition}</h2>
-            <h2 className='text-sm text-gray-600'>{interview?.jobExperience} Years of experience</h2>
-            <h2 className='text-xs text-gray-400'>Created At:{interview?.createdAt}</h2>
-            <div className='flex justify-between mt-2 gap-2'>
-
-                <Button onClick={onFeedback} size="sm" variant="outline" className='w-1/2'
-                >Feebback</Button> 
-                <Button onClick={onStart} size="sm" className='w-1/2'>Start</Button>
+        <li className='flex flex-col gap-3 border-b border-border py-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6'>
+            <div className='min-w-0'>
+                <p className='truncate font-display text-xl font-semibold'>{interview?.jobPosition}</p>
+                <p className='text-sm text-graphite'>
+                    {years(interview?.jobExperience)} experience, created {interview?.createdAt}
+                </p>
             </div>
-        </div>
-
+            <div className='flex shrink-0 gap-2'>
+                <Button asChild size='sm' variant='outline' className='bg-paper'>
+                    <Link href={base + '/feedback'}>Feedback</Link>
+                </Button>
+                <Button asChild size='sm'>
+                    <Link href={base}>Practice</Link>
+                </Button>
+            </div>
+        </li>
     )
 }
 
