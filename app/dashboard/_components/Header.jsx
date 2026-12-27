@@ -33,48 +33,50 @@ const Header = () => {
     }, [isOpen])
 
     return (
-        <header className='sticky top-0 z-40 border-b border-border bg-desk/90 backdrop-blur'>
-            <div className='flex h-16 items-center justify-between gap-6 px-5 md:px-10 xl:px-16'>
-                <Wordmark />
+        <>
+            <header className='sticky top-0 z-40 border-b border-border bg-desk/90 backdrop-blur'>
+                <div className='flex h-16 items-center justify-between gap-6 page-gutter'>
+                    <Wordmark />
 
-                <nav aria-label='Main' className='hidden md:block'>
-                    <ul className='flex items-center gap-7 text-[0.95rem]'>
-                        {links.map(({ href, label }) => {
-                            const active = isActive(path, href)
-                            return (
-                                <li key={href}>
-                                    <Link
-                                        href={href}
-                                        aria-current={active ? 'page' : undefined}
-                                        className={`relative rounded-sm py-1 transition-colors hover:text-ink ${active
-                                            ? 'font-semibold text-ink after:absolute after:inset-x-0 after:-bottom-[1.3rem] after:h-[2px] after:bg-rule-red'
-                                            : 'text-graphite'
-                                            }`}
-                                    >
-                                        {label}
-                                    </Link>
-                                </li>
-                            )
-                        })}
-                    </ul>
-                </nav>
+                    <nav aria-label='Main' className='hidden md:block'>
+                        <ul className='flex items-center gap-7 text-[0.95rem]'>
+                            {links.map(({ href, label }) => {
+                                const active = isActive(path, href)
+                                return (
+                                    <li key={href}>
+                                        <Link
+                                            href={href}
+                                            aria-current={active ? 'page' : undefined}
+                                            className={`relative rounded-sm py-1 transition-colors hover:text-ink ${active
+                                                ? 'font-semibold text-ink after:absolute after:inset-x-0 after:-bottom-[1.3rem] after:h-[2px] after:bg-rule-red'
+                                                : 'text-graphite'
+                                                }`}
+                                        >
+                                            {label}
+                                        </Link>
+                                    </li>
+                                )
+                            })}
+                        </ul>
+                    </nav>
 
-                <div className='flex items-center gap-3'>
-                    <UserButton />
-                    <button
-                        type='button'
-                        className='grid size-10 place-items-center rounded-md hover:bg-secondary md:hidden'
-                        aria-label='Open menu'
-                        aria-expanded={isOpen}
-                        aria-controls='mobile-menu'
-                        onClick={() => setIsOpen(true)}
-                    >
-                        <Menu className='size-5' />
-                    </button>
+                    <div className='flex items-center gap-3'>
+                        <UserButton />
+                        <button
+                            type='button'
+                            className='grid size-10 place-items-center rounded-md hover:bg-secondary md:hidden'
+                            aria-label='Open menu'
+                            aria-expanded={isOpen}
+                            aria-controls='mobile-menu'
+                            onClick={() => setIsOpen(true)}
+                        >
+                            <Menu className='size-5' />
+                        </button>
+                    </div>
                 </div>
-            </div>
+            </header>
 
-            {/* Mobile drawer */}
+            {/* Mobile drawer: kept outside the header, whose backdrop blur would trap fixed children */}
             <div
                 className={`fixed inset-0 z-50 bg-ink/40 transition-opacity md:hidden ${isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
                 onClick={() => setIsOpen(false)}
@@ -115,7 +117,7 @@ const Header = () => {
                     })}
                 </ul>
             </div>
-        </header>
+        </>
     )
 }
 

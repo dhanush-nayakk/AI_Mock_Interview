@@ -159,6 +159,52 @@
   --line: 2.5rem;
 }
 
+/* form fields written straight onto the ruled lines */
+.index-card-fields {
+  display: grid;
+  padding-bottom: 0;
+}
+.index-card-fields label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.index-card-fields :is(input, textarea) {
+  display: block;
+  min-width: 0;
+  height: var(--line);
+  padding: 0 0.5rem;
+  margin-inline: -0.5rem;
+  width: calc(100% + 1rem);
+  border-radius: 3px;
+  font-family: var(--font-zilla), ui-serif, Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: var(--line);
+}
+.index-card-fields textarea {
+  /* grows a whole line at a time so text stays on the rules */
+  field-sizing: content;
+  height: auto;
+  min-height: calc(var(--line) * 3);
+  max-height: calc(var(--line) * 7);
+  resize: none;
+}
+.index-card-fields ::placeholder {
+  color: var(--graphite);
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+/* page margins; keeps lines readable on very wide screens */
+.page-gutter {
+  padding-inline: max(1.25rem, calc((100% - 80rem) / 2));
+}
+@media (width >= 48rem) {
+  .page-gutter {
+    padding-inline: max(2.5rem, calc((100% - 80rem) / 2));
+  }
+}
+
 /* the stack of cards still to come */
 .card-stack {
   position: relative;

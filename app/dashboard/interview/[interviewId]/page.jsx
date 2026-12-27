@@ -8,6 +8,7 @@ import Link from 'next/link';
 import React, { use, useEffect, useState } from 'react'
 import Webcam from "react-webcam";
 import { BackLink, PageHeading } from '@/components/Brand';
+import { yearsLabel } from '@/lib/interview';
 
 const Interview = ({ params }) => {
     const { interviewId } = use(params)
@@ -40,9 +41,9 @@ const Interview = ({ params }) => {
                         </div>
                         <dl className='index-card-body grid grid-cols-[7.5rem_1fr]'>
                             <dt className='text-graphite'>Stack</dt>
-                            <dd className='min-w-0'>{interviewData?.jobDesc ?? ' '}</dd>
+                            <dd className='line-clamp-6 min-w-0 break-words'>{interviewData?.jobDesc ?? ' '}</dd>
                             <dt className='text-graphite'>Experience</dt>
-                            <dd>{interviewData ? `${interviewData.jobExperience} years` : ' '}</dd>
+                            <dd>{interviewData ? yearsLabel(interviewData.jobExperience) : ' '}</dd>
                         </dl>
                     </article>
 
@@ -82,8 +83,8 @@ const Interview = ({ params }) => {
                 </div>
             </div>
 
-            <div className='mt-12 flex justify-end border-t border-border pt-6'>
-                <Button asChild size='lg'>
+            <div className='mt-12 flex border-t md:justify-end border-border pt-6'>
+                <Button asChild size='lg' className='w-full md:w-auto'>
                     <Link href={'/dashboard/interview/' + interviewId + '/start'}>Start interview</Link>
                 </Button>
             </div>

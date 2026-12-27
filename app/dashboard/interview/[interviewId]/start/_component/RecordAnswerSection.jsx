@@ -12,8 +12,9 @@ import { useUser } from '@clerk/nextjs'
 import moment from 'moment'
 
 const MIN_ANSWER_LENGTH = 10
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
-const RecordAnswerSection = ({ mockInterviewQuestion, activeQuestionIndex, interviewData, onSaved }) => {
+const RecordAnswerSection = ({ mockInterviewQuestion, activeQuestionIndex, interviewData, answered, onSaved, onBusyChange }) => {
     const { user } = useUser()
     const [saving, setSaving] = useState(false)
     const [camOff, setCamOff] = useState(false)
@@ -36,6 +37,18 @@ const RecordAnswerSection = ({ mockInterviewQuestion, activeQuestionIndex, inter
     const transcriptRef = useRef('')
     transcriptRef.current = transcript
 
+    const [seconds, setSeconds] = useState(0)
+    useEffect(() => {
+        if (!isRecording) return
+        const startedAt = Date.now()
+        setSeconds(0)
+        const id = setInterval(() => setSeconds(Math.floor((Date.now() - startedAt) / 1000)), 250)
+        return () => clearInterval(id)
+    }, [isRecording])
+
+    const busy = isRecording || saving
+    useEffect(() => { onBusyChange?.(busy) }, [busy, onBusyChange])
+
     // fresh transcript for every question
     useEffect(() => {
         if (isRecording) stopSpeechToText()
@@ -47,6 +60,7 @@ const RecordAnswerSection = ({ mockInterviewQuestion, activeQuestionIndex, inter
         if (answer.length < MIN_ANSWER_LENGTH) {
             toast("We didn't catch enough of that. Record your answer again.")
             setResults([])
+            setSaving(false)
             return
         }
         const current = mockInterviewQuestion[activeQuestionIndex]
@@ -81,6 +95,7 @@ const RecordAnswerSection = ({ mockInterviewQuestion, activeQuestionIndex, inter
     const toggleRecording = () => {
         if (isRecording) {
             stopSpeechToText()
+            setSaving(true)
             // give the recogniser a moment to deliver its last phrase
             setTimeout(() => saveAnswer(transcriptRef.current), 600)
         } else {
@@ -92,8 +107,40 @@ const RecordAnswerSection = ({ mockInterviewQuestion, activeQuestionIndex, inter
     const unsupported = Boolean(error)
 
     return (
-        <section aria-label='Your answer' className='space-y-5'>
-            <div className='relative aspect-[4/3] overflow-hidden rounded-[3px] bg-ink'>
+        <section aria-label='Your answer' className='flex flex-col gap-5'>
+            {unsupported ? (
+                <p className='border-l-2 border-rule-red pl-4 text-sm leading-relaxed'>
+                    Speech recognition isn&apos;t available in this browser. Open this page in Chrome or Edge to record answers.
+                </p>
+            ) : (
+                <Button
+                    size='lg'
+                    disabled={saving || !interviewData}
+                    onClick={toggleRecording}
+                    className={`w-full ${isRecording ? 'bg-rule-red hover:bg-rule-red/90' : ''}`}
+                >
+                    {saving ? (
+                        <><LoaderCircle className='animate-spin' aria-hidden='true' />Saving and marking your answer…</>
+                    ) : isRecording ? (
+                        <><Square className='fill-current' aria-hidden='true' />Stop and save answer<span className='tabular-nums' role='timer'>{clock(seconds)}</span></>
+                    ) : (
+                        <><Mic aria-hidden='true' />{answered ? 'Record again' : 'Record answer'}</>
+                    )}
+                </Button>
+            )}
+
+            <div aria-live='polite'>
+                <p className='mb-1.5 text-sm font-semibold'>What we heard</p>
+                <p className={`min-h-24 rounded-[3px] border border-border bg-paper p-4 text-[0.95rem] leading-relaxed ${transcript ? '' : 'text-graphite'}`}>
+                    {transcript || (isRecording
+                        ? 'Listening…'
+                        : answered
+                            ? 'Answer saved. Move to the next question, or record again to replace it.'
+                            : 'Your words appear here as you speak. One to two minutes is a good length.')}
+                </p>
+            </div>
+
+            <div className='relative aspect-[4/3] lg:order-first overflow-hidden rounded-[3px] bg-ink'>
                 {camOff ? (
                     <div className='flex size-full flex-col items-center justify-center gap-2 text-sm text-white/70'>
                         <VideoOff className='size-8' aria-hidden='true' />
@@ -113,34 +160,6 @@ const RecordAnswerSection = ({ mockInterviewQuestion, activeQuestionIndex, inter
                         Recording
                     </div>
                 )}
-            </div>
-
-            {unsupported ? (
-                <p className='border-l-2 border-rule-red pl-4 text-sm leading-relaxed'>
-                    Speech recognition isn&apos;t available in this browser. Open this page in Chrome or Edge to record answers.
-                </p>
-            ) : (
-                <Button
-                    size='lg'
-                    disabled={saving || !interviewData}
-                    onClick={toggleRecording}
-                    className={`w-full ${isRecording ? 'bg-rule-red hover:bg-rule-red/90' : ''}`}
-                >
-                    {saving ? (
-                        <><LoaderCircle className='animate-spin' aria-hidden='true' />Saving and marking your answer…</>
-                    ) : isRecording ? (
-                        <><Square className='fill-current' aria-hidden='true' />Stop and save answer</>
-                    ) : (
-                        <><Mic aria-hidden='true' />Record answer</>
-                    )}
-                </Button>
-            )}
-
-            <div aria-live='polite'>
-                <p className='mb-1.5 text-sm font-semibold'>What we heard</p>
-                <p className={`min-h-24 rounded-[3px] border border-border bg-paper p-4 text-[0.95rem] leading-relaxed ${transcript ? '' : 'text-graphite'}`}>
-                    {transcript || (isRecording ? 'Listening…' : 'Your words appear here as you speak.')}
-                </p>
             </div>
         </section>
     )

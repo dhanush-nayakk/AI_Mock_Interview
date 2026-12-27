@@ -6,7 +6,7 @@ const DashboardLayout = ({ children }) => {
   return (
     <div className='min-h-dvh'>
       <Header />
-      <main className='px-5 pb-24 md:px-10 xl:px-16'>
+      <main className='page-gutter pb-24'>
         {children}
       </main>
       <Toaster

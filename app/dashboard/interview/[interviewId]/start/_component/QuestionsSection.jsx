@@ -45,7 +45,7 @@ const QuestionsSection = ({ mockInterviewQuestion, activeQuestionIndex }) => {
                     <div className='card-stack-sheet' style={{ transform: 'translate(6px, 6px) rotate(-0.8deg)' }} aria-hidden='true' />
                 )}
 
-                <article key={activeQuestionIndex} className='index-card index-card-lg card-enter min-h-[22rem]'>
+                <article key={activeQuestionIndex} className='index-card index-card-lg card-enter min-h-[17rem] lg:min-h-[22rem]'>
                     <div className='index-card-head justify-end'>
                         {canSpeak && (
                             <button
@@ -61,7 +61,7 @@ const QuestionsSection = ({ mockInterviewQuestion, activeQuestionIndex }) => {
                         )}
                     </div>
                     <div className='index-card-body'>
-                        <p className='font-display text-[1.55rem] font-medium md:text-[1.8rem] 2xl:text-[2.1rem]'>
+                        <p className='font-display text-[1.4rem] font-medium md:text-[1.8rem] 2xl:text-[2.1rem]'>
                             {question}
                         </p>
                     </div>
@@ -69,7 +69,7 @@ const QuestionsSection = ({ mockInterviewQuestion, activeQuestionIndex }) => {
             </div>
 
             {process.env.NEXT_PUBLIC_QUESTION_NOTE && (
-                <p className='mt-8 max-w-[60ch] text-sm leading-relaxed text-graphite'>
+                <p className='mt-8 hidden max-w-[60ch] text-sm lg:block leading-relaxed text-graphite'>
                     {process.env.NEXT_PUBLIC_QUESTION_NOTE}
                 </p>
             )}

@@ -12,34 +12,13 @@ import { ChevronDown } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { BackLink, PageHeading } from '@/components/Brand'
-
-// ratings come back as "7", "7/10" or 7
-const toScore = (rating) => {
-  const n = parseFloat(String(rating ?? ''))
-  return Number.isFinite(n) ? n : null
-}
-const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
-
-/** A red-pen loop around a grade, like one marked by hand. */
-const GradeMark = ({ children, size = 'lg' }) => (
-  <span className={`relative inline-grid place-items-center font-display font-semibold text-rule-red tabular-nums ${size === 'lg' ? 'h-28 w-40 text-5xl' : 'h-10 w-14 text-lg'}`}>
-    <svg viewBox='0 0 160 112' className='absolute inset-0 size-full' aria-hidden='true' preserveAspectRatio='none'>
-      <path
-        d='M30 22 C 60 4, 128 6, 148 38 C 164 70, 120 104, 72 104 C 22 104, 4 76, 12 50 C 18 30, 44 16, 92 14'
-        fill='none'
-        stroke='currentColor'
-        strokeWidth={size === 'lg' ? 3 : 6}
-        strokeLinecap='round'
-        vectorEffect='non-scaling-stroke'
-      />
-    </svg>
-    <span className='relative'>{children}</span>
-  </span>
-)
+import { GradeMark } from '@/components/GradeMark'
+import { averageScore, formatScore, latestAnswers, toScore } from '@/lib/interview'
 
 const Feedback = ({ params }) => {
   const { interviewId } = use(params)
   const [rows, setRows] = useState(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     db.select()
@@ -49,24 +28,35 @@ const Feedback = ({ params }) => {
       .then(setRows)
       .catch((err) => {
         console.error(err)
-        setRows([])
+        setFailed(true)
       })
   }, [interviewId])
 
-  // keep only the latest attempt at each question; a Map keeps first-asked order
-  const feedbackList = useMemo(() => {
-    if (!rows) return null
-    const byQuestion = new Map()
-    rows.forEach((r) => byQuestion.set(r.question, r))
-    return [...byQuestion.values()]
-  }, [rows])
+  const feedbackList = useMemo(() => rows && latestAnswers(rows), [rows])
+  const average = useMemo(() => averageScore(feedbackList ?? []), [feedbackList])
 
-  const average = useMemo(() => {
-    const scores = (feedbackList ?? []).map((r) => toScore(r.rating)).filter((n) => n !== null)
-    return scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null
+  // the answer with the most to gain starts open
+  const weakestId = useMemo(() => {
+    let weakest = null
+    feedbackList?.forEach((r) => {
+      const score = toScore(r.rating)
+      if (score !== null && (!weakest || score < weakest.score)) weakest = { id: r.id, score }
+    })
+    return weakest?.id ?? feedbackList?.[0]?.id
   }, [feedbackList])
 
   const back = <BackLink href='/dashboard'>All interviews</BackLink>
+
+  if (failed) {
+    return (
+      <>
+        <PageHeading title="Your feedback didn't load" back={back}>
+          <p>Your answers are still saved. Check your connection and reload the page.</p>
+        </PageHeading>
+        <Button size='lg' onClick={() => window.location.reload()}>Reload page</Button>
+      </>
+    )
+  }
 
   if (feedbackList === null) {
     return (
@@ -94,14 +84,16 @@ const Feedback = ({ params }) => {
       <div className='flex flex-col gap-2 md:flex-row md:items-end md:justify-between'>
         <PageHeading title='Your feedback' back={back}>
           <p>
-            Open each question to compare your answer with a model answer, and read what to work on.
+            {feedbackList.length > 1
+              ? 'Your lowest-scoring answer is open, since it has the most to gain. Open the others to compare them with a model answer.'
+              : 'Compare your answer with the model answer, and read what to work on.'}
           </p>
         </PageHeading>
         {average !== null && (
           <div className='flex items-center gap-4 pb-8 md:pb-10'>
-            <GradeMark>{fmt(average)}</GradeMark>
+            <GradeMark>{formatScore(average)}</GradeMark>
             <p className='max-w-[14ch] text-sm leading-snug text-graphite'>
-              average out of 10 across {feedbackList.length} {feedbackList.length === 1 ? 'answer' : 'answers'}
+              average out of 10, across {feedbackList.length} {feedbackList.length === 1 ? 'answer' : 'answers'}
             </p>
           </div>
         )}
@@ -112,11 +104,11 @@ const Feedback = ({ params }) => {
           const score = toScore(item.rating)
           return (
             <li key={item.id} className='border-b border-border'>
-              <Collapsible>
+              <Collapsible defaultOpen={item.id === weakestId}>
                 <CollapsibleTrigger className='group flex w-full items-start gap-4 py-5 text-left md:gap-6'>
                   <span className='w-6 shrink-0 pt-1 font-display text-lg text-graphite tabular-nums'>{index + 1}</span>
                   <span className='min-w-0 flex-1 font-display text-xl leading-snug font-medium'>{item.question}</span>
-                  {score !== null && <GradeMark size='sm'>{fmt(score)}</GradeMark>}
+                  {score !== null && <GradeMark size='sm'>{formatScore(score)}</GradeMark>}
                   <ChevronDown className='mt-1.5 size-5 shrink-0 text-graphite transition-transform group-data-[state=open]:rotate-180' aria-hidden='true' />
                 </CollapsibleTrigger>
                 <CollapsibleContent>
